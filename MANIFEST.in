@@ -1,0 +1,5 @@
+recursive-include examples *.metadata *.json
+recursive-include docs *.md
+include tools/fetch_examples.py
+recursive-include tests *.py
+

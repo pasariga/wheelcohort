@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: widgets
+Version: 1.0
+Requires-Dist: corelib
+Requires-Dist: winhelper; sys_platform == "win32"
+
