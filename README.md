@@ -106,6 +106,11 @@ build provenance, variant-specific semantics, expected inventory without
 
 ## Validation and alternatives
 
+* [Rebuild comparison](docs/rebuild-comparison.md): softioc wheels from the
+  same source declare different runtime requirements when built against
+  different EPICS releases. An ELF check shows which changes also alter
+  the inspected library name.
+
 * Actual PyPI `tensorflow-cpu==2.19.0` CPython 3.12 Linux x86-64 / Windows x64
   sidecars: the Linux artifact alone declares
   `tensorflow-intel==2.19.0; platform_system == "Windows"`. The two
