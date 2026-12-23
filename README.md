@@ -53,6 +53,9 @@ your planned build matrix. Paths and duplicate entries are rejected.
 wheelcohort dist/ --expect expected-wheel-filenames.json
 ```
 
+See [the matrix release gate guide](docs/ci-release-gate.md) for a
+GitHub Actions pattern that stages artifacts without collisions.
+
 ### Ask where a difference matters
 
 On a target runner, save a complete marker environment:
