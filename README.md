@@ -106,6 +106,10 @@ build provenance, variant-specific semantics, expected inventory without
 
 ## Validation and alternatives
 
+* [PyTorch metadata replay](docs/pytorch-sidecars.md): a historical CUDA
+  platform discrepancy, a fixed stable pair, and ABI-specific differences
+  that are not by themselves broken installations.
+
 * [Rebuild comparison](docs/rebuild-comparison.md): softioc wheels from the
   same source declare different runtime requirements when built against
   different EPICS releases. An ELF check shows which changes also alter
