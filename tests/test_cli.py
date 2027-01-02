@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from packaging.markers import default_environment
+from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parents[1]
 LIN = "my_tool-1.2-py3-none-manylinux_2_17_x86_64.whl"
@@ -174,6 +175,71 @@ class CLITest(unittest.TestCase):
         self.write(WIN, "Requires-Dist: almost~???")
         self.write(LIN)
         self.assertEqual(self.run_cli(self.base, code=2)["status"], "incomplete")
+
+    def test_escaped_marker_is_incomplete(self):
+        self.write(LIN, 'Requires-Dist: helper; sys_platform == "linux"')
+        slash = chr(92)
+        for marker in [
+            'sys_platform == "linu' + slash + 'x78"',
+            'sys_platform == "broken' + slash + 'xZZ"',
+            "sys_platform == 'linu" + slash * 2 + "x78'",
+            'sys_platform == "linux" or os_name == "po' + slash + 'x73ix"',
+        ]:
+            for prefix in ["helper", "helper @ https://user@example.test/a;b.whl"]:
+                with self.subTest(marker=marker, prefix=prefix):
+                    self.write(WIN, "Requires-Dist: " + prefix + " ; " + marker)
+                    result = self.run_cli("--target", self.env(sys_platform="linux"), self.base, code=2)
+                    self.assertEqual(result["status"], "incomplete")
+                    self.assertIn(WIN, result["error"])
+
+    def test_embedded_marker_quotes_preserve_projection(self):
+        # A literal must not become a new boolean expression on reparse.
+        marker = """platform_release == 'r" or os_name == "posix'"""
+        for prefix in ("helper", "helper @ https://user@example.test/a;b.whl"):
+            with self.subTest(prefix=prefix):
+                self.write(LIN, "Requires-Dist: " + prefix + " ; " + marker)
+                self.write(WIN, "Requires-Dist: " + prefix + " ; os_name == 'posix'")
+                result = self.run_cli(
+                    "--target", self.env(platform_release="r1", os_name="posix"),
+                    self.base, code=1,
+                )
+                self.assertTrue(result["targets"][0]["different"])
+                self.assertEqual(result["targets"][0]["groups"][0]["requirements"], [])
+                self.assertEqual(len(result["targets"][0]["groups"][1]["requirements"]), 1)
+
+    def test_mixed_marker_delimiters_normalize(self):
+        self.write(LIN, """Requires-Dist: helper; sys_platform == 'linux' and os_name == "posix" """)
+        self.write(WIN, """Requires-Dist: helper; sys_platform == "linux" and os_name == 'posix' """)
+        self.assertEqual(self.run_cli(self.base)["status"], "consistent")
+
+    def test_apostrophe_in_double_quoted_marker(self):
+        field = 'Requires-Dist: helper; platform_release == "don\'t"'
+        self.write(LIN, field)
+        self.write(WIN, field)
+        result = self.run_cli("--target", self.env(platform_release="don't"), self.base)
+        self.assertEqual(result["status"], "consistent")
+
+    def test_direct_url_and_marker_delimiters(self):
+        field = (
+            "Requires-Dist: helper @ https://user@example.test/a;b%5Cname.whl"
+            " ; sys_platform == 'linux' or os_name == 'a;@b'"
+        )
+        self.write(LIN, field)
+        self.write(WIN, field)
+        result = self.run_cli("--target", self.env(sys_platform="linux"), self.base)
+        self.assertEqual(result["status"], "consistent")
+        self.assertFalse(result["targets"][0]["different"])
+
+    def test_url_backslash_is_not_a_marker_escape(self):
+        # Do not impose a URL policy beyond the installed packaging parser.
+        req = "helper @ https://example.test/a" + chr(92) + "b ; sys_platform == 'linux'"
+        try:
+            Requirement(req)
+        except ValueError:
+            self.skipTest("installed packaging rejects this URL")
+        for name in (LIN, WIN):
+            self.write(name, "Requires-Dist: " + req)
+        self.assertEqual(self.run_cli(self.base)["status"], "consistent")
 
     def test_wrong_distinfo(self):
         self.write(WIN, member="other-1.2.dist-info/METADATA", archive=True)

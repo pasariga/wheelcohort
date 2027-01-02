@@ -67,9 +67,43 @@ def get_payload(path, name, release):
 
 
 def requirement(value):
-    req = Requirement(value)
+    try:
+        req = Requirement(value)
+    except SyntaxError as err:
+        # Older packaging versions can leak SyntaxError for malformed escapes.
+        raise InputError("invalid requirement marker") from err
+    preserve_marker = False
+    if req.marker is not None:
+        if req.url is None:
+            marker_text = value.partition(";")[2]
+        else:
+            tail = value.partition("@")[2].lstrip()
+            if not tail.startswith(req.url):
+                raise InputError("cannot isolate environment marker")
+            marker_text = tail[len(req.url):].lstrip()
+            if not marker_text.startswith(";"):
+                raise InputError("cannot isolate environment marker")
+            marker_text = marker_text[1:]
+        if chr(92) in marker_text:
+            raise InputError("backslash escapes in environment markers are unsupported")
+        # Older packaging versions can serialize a double quote inside a
+        # single-quoted value as a different marker expression.
+        quote = None
+        for char in marker_text:
+            if char not in ("'", '"'):
+                continue
+            if quote is None:
+                quote = char
+            elif char == quote:
+                quote = None
+            elif quote == "'":
+                preserve_marker = True
     req.name = canonical(req.name, validate=True)
     req.extras = {canonical(x, validate=True) for x in req.extras}
+    if preserve_marker:
+        # Keep the validated marker spelling instead of an unsafe serialization.
+        req.marker = None
+        return f"{req} ; {marker_text.strip()}"
     return str(req)
 
 
