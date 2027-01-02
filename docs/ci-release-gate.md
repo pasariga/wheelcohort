@@ -42,8 +42,8 @@ Here `build-wheels` is your existing matrix job, which uploads uniquely
 named `wheels-*` artifacts containing a flat wheel directory (the
 example expects at least two artifact groups), and
 `expected-wheels.json` is tracked at the same release revision. For
-illustration the verification job installs the v0.1.0 source at its
-exact commit; use your project's normal dependency-pinning practice.
+illustration the verification job installs the source containing the marker
+fix at its exact commit; use your project's normal dependency-pinning practice.
 
 ```yaml
   verify-wheels:
@@ -69,7 +69,7 @@ exact commit; use your project's normal dependency-pinning practice.
       - name: Verify inventory and dependency parity
         shell: bash
         run: |
-          python -m pip install 'wheelcohort @ git+https://github.com/pasariga/wheelcohort.git@7d44c3799bd93168b5a3ca202c708883f47dfd69'
+          python -m pip install 'wheelcohort @ git+https://github.com/pasariga/wheelcohort.git@dee3b274990182a25cd4acbf3ca8b07d7ca6a0eb'
           wheelcohort verified-wheels/ --expect expected-wheels.json --json | tee wheel-report.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         id: verified
@@ -101,7 +101,7 @@ are supported by your GitHub installation and runner.
 
 ## Try the inventory locally
 
-From the wheelcohort checkout with wheelcohort 0.1.0 installed:
+From the wheelcohort checkout with wheelcohort 0.1.1 installed:
 
 ```sh
 wheelcohort examples/after --expect examples/expected-wheels.json
