@@ -73,6 +73,14 @@ fields from the host. For an unsupported Python version we report no active
 requirements. A missing requested extra is reported separately; base
 requirements still apply. Target reports omit requirements common to all groups.
 
+Environment markers containing backslash escapes are unsupported: some
+supported `packaging` versions can change their meaning when serializing and
+reparsing them. wheelcohort reports `incomplete` instead of projecting an
+ambiguous declaration. For double quotes inside single-quoted marker values,
+it preserves the original marker spelling to avoid unsafe serialization;
+equivalent spellings may consequently compare differently. URL paths are not
+subject to the marker restriction.
+
 ## CI contract
 
 | Exit | JSON status | Meaning |
